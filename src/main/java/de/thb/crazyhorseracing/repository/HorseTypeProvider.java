@@ -1,15 +1,12 @@
 package de.thb.crazyhorseracing.repository;
 
-import de.thb.crazyhorseracing.entity.*;
+import de.thb.crazyhorseracing.entity.game.Game;
+import de.thb.crazyhorseracing.entity.game.HorseType;
+import de.thb.crazyhorseracing.entity.Player;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.ObjectMapper;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 
 @Component
@@ -27,7 +24,7 @@ public class HorseTypeProvider {
         horseTypes.sort(Comparator.comparingLong(HorseType::id));
 
         if (!horseTypes.isEmpty()) {
-            Player.setDefaultHorseType(getHorseById(1));
+            Game.setDefaultHorseType(getHorseById(1));
         }
     }
 

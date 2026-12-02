@@ -16,7 +16,7 @@
 
     <div class="settings-container">
         <!-- Nickname Form -->
-        <form action="/set-nickname" method="post">
+        <form action="/api/player/set_nickname" method="post">
             <div class="settings-row">
                 <label class="settings-label" for="nickname">Nickname:</label>
                 <input class="settings-input" type="text" id="nickname" name="nickname" th:value="${nickname}" required>
@@ -25,7 +25,7 @@
         </form>
 
         <!-- Login & Password Form -->
-        <form action="/set-login-password" method="post">
+        <form action="/api/player/set_login_password" method="post">
             <div class="settings-row">
                 <label class="settings-label" for="login">Login:</label>
                 <input class="settings-input" type="text" id="login" name="login" th:value="${login}" required>
@@ -45,7 +45,7 @@
 
     <div class="settings-container">
         <!-- Login & Password Form -->
-        <form action="/log-in" method="post">
+        <form action="/api/player/login" method="post">
             <div class="settings-row">
                 <label class="settings-label" for="login_other">Login:</label>
                 <input class="settings-input" type="text" id="login_other" name="login_other" placeholder="Login" required>

@@ -11,6 +11,11 @@ Also, your computer needs to be able to reach the internal network of the THB, w
 
 If the server has successfully started, then it will be available under http://localhost:8080.
 
+During development, you might want to start the Angular development server for the management console. To do that, run "ng serve --open" in the folder management console. If the management console starts, then it will be available under http://localhost:4200. To build the angular pages, use "ng build".
+
+## Admin management
+One of the admins has the email john@email.com and the password john. You can log in as this admin at http://localhost:8080/admin/login
+
 ### Technical details
 The project itself consists of three main parts: The website (the Java code), the database, and the client browsers.
 

@@ -1,10 +1,10 @@
 package de.thb.crazyhorseracing.repository;
 
-import de.thb.crazyhorseracing.entity.*;
+import de.thb.crazyhorseracing.entity.game.*;
 
 import java.util.List;
 
-public class GameMapDTOMapper implements DTOMapper<GameMapDTO,GameMap> {
+public class GameMapDTOMapper implements DTOMapper<GameMapDTO, GameMap> {
     public GameMap toDomain(GameMapDTO dto) {
         return new GameMap(
                 dto.id(),

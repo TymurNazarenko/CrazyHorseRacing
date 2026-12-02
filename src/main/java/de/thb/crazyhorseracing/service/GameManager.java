@@ -1,8 +1,9 @@
 package de.thb.crazyhorseracing.service;
 
-import de.thb.crazyhorseracing.entity.GameMap;
-import de.thb.crazyhorseracing.entity.Game;
+import de.thb.crazyhorseracing.entity.game.GameMap;
+import de.thb.crazyhorseracing.entity.game.Game;
 import de.thb.crazyhorseracing.entity.Player;
+import de.thb.crazyhorseracing.entity.game.HorseType;
 import de.thb.crazyhorseracing.repository.GameMapProvider;
 import de.thb.crazyhorseracing.repository.PlayerRepository;
 import org.springframework.scheduling.TaskScheduler;
@@ -28,30 +29,17 @@ public class GameManager {
         this.playerRepository = playerRepository;
     }
 
-    public Game getGame(Player player) {
-        for (Game game : games) {
-            if (game.hasPlayer(player)) {
-                return game;
-            }
-        }
-        return null;
+    public Game getGameByID(int id) {
+        return games.stream().filter(game -> game.id == id).findFirst().orElse(null);
+    }
+
+    public Game getGameByPlayer(Player player) {
+        if (player == null) return null;
+        return games.stream().filter(game -> game.hasPlayer(player)).findFirst().orElse(null);
     }
 
     public boolean playerHasGame(Player player) {
-        return getGame(player) != null;
-    }
-
-    public Game getGame(int id) {
-        for (Game game : games) {
-            if (game.id == id) {
-                return game;
-            }
-        }
-        return null;
-    }
-
-    public boolean gameExists(int id) {
-        return getGame(id) != null;
+        return getGameByPlayer(player) != null;
     }
 
     public void savePlayers(List<Player> players) {
@@ -63,32 +51,33 @@ public class GameManager {
         removeGame(game);
     }
 
-    private Game createGame(int minPlayers, int maxPlayers, Player player, GameMap gameMap) {
+    private Game createGame(GameMap gameMap, int minPlayers, int maxPlayers, Player player, HorseType horseType) {
         minPlayers = Math.min(minPlayers, gameMap.maxPlayers());
         maxPlayers = Math.min(maxPlayers, gameMap.maxPlayers());
-        Game game = new Game(minPlayers, maxPlayers, player, gameMap, executor, scheduler, this::onGameDestroyed);
+        Game game = new Game(gameMap, minPlayers, maxPlayers, executor, scheduler, this::onGameDestroyed);
+        game.addPlayer(player, horseType);
         games.add(game);
         return game;
     }
 
-    public Game joinSuitableGame(Player player) {
+    public Game joinSuitableGame(Player player, HorseType horseType) {
         for (Game game : games) {
             if (game.canAddPlayer(player)) {
-                game.addPlayer(player);
+                game.addPlayer(player, horseType);
                 return game;
             }
         }
         return null;
     }
 
-    public Game getJoinOrCreateGame(Player player) {
-        Game existingGame = getGame(player);
+    public Game getJoinOrCreateGame(Player player, HorseType horseType) {
+        Game existingGame = getGameByPlayer(player);
         if (existingGame != null) return existingGame;
 
-        Game joinedGame = joinSuitableGame(player);
+        Game joinedGame = joinSuitableGame(player, horseType);
         if (joinedGame != null) return joinedGame;
 
-        return createGame(2, 999, player, maps.getRandomMap());
+        return createGame(maps.getRandomMap(), 2, 99, player, horseType);
     }
 
     public List<Game> getGames() {

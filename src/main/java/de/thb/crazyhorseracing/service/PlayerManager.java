@@ -1,38 +1,52 @@
 package de.thb.crazyhorseracing.service;
 
-import de.thb.crazyhorseracing.entity.HorseType;
 import de.thb.crazyhorseracing.entity.Player;
 import de.thb.crazyhorseracing.repository.PlayerRepository;
-import de.thb.crazyhorseracing.service.response.LoginResponse;
-import de.thb.crazyhorseracing.service.response.ActionResponse;
+import de.thb.crazyhorseracing.entity.response.MessageResponse;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import lombok.Getter;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 
 @Component
 public class PlayerManager {
     private final PlayerRepository playerRepository;
+    @Getter
     private List<Player> players;
-    private final PasswordEncoder passwordHasher;
 
     public PlayerManager(PlayerRepository playerRepository) {
         this.playerRepository = playerRepository;
         this.players = new ArrayList<>();
-        this.passwordHasher = new BCryptPasswordEncoder();
     }
 
     @PostConstruct
     private void init() {
         players = (List<Player>) playerRepository.findAll();
+    }
+
+    public Player getPlayerByLogin(String login) {
+        if (login == null) return null;
+        return players.stream().filter(player -> login.equals(player.getLogin())).findFirst().orElse(null);
+    }
+
+    public Player getPlayerByUUID(String uuid) {
+        if (uuid == null) return null;
+        return players.stream().filter(player -> uuid.equals(player.getUUID())).findFirst().orElse(null);
+    }
+
+    public Player getPlayerByAuthCookie(String AuthCookie) {
+        if (AuthCookie == null) return null;
+        return players.stream().filter(player -> AuthCookie.equals(player.getAuthCookie())).findFirst().orElse(null);
+    }
+
+    public Player getPlayerByAuthCookie(HttpServletRequest request) {
+        return getPlayerByAuthCookie(getAuthCookie(request));
     }
 
     public String getAuthCookie(HttpServletRequest request) {
@@ -43,112 +57,81 @@ public class PlayerManager {
         return AuthCookie.getValue();
     }
 
-    public void setAuthCookie(HttpServletResponse response, String AuthCookie) {
-        Cookie cookie = new Cookie("AuthCookie", AuthCookie);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(60 * 60 * 24 * 30);
-        response.addCookie(cookie);
-    }
-
-    public String getOrCreateAuthCookie(HttpServletRequest request, HttpServletResponse response) {
-        String AuthCookie = getAuthCookie(request);
-        if (AuthCookie != null) { return AuthCookie; }
-
-        AuthCookie = UUID.randomUUID().toString();
-        setAuthCookie(response, AuthCookie);
-        return AuthCookie;
-    }
-
-    private Player createPlayer(String AuthCookie, HorseType horseType) {
-        Player player = new Player(AuthCookie, horseType);
-        players.add(player);
-        playerRepository.save(player);
-        return getPlayer(AuthCookie);
-    }
-
-    private Player createPlayer(String AuthCookie) {
-        return createPlayer(AuthCookie, null);
-    }
-
-    public Player getPlayer(String AuthCookie) {
-        return players.stream().filter(player -> player.getAuthCookie().equals(AuthCookie)).findFirst().orElse(null);
-    }
-
-    public Player getPlayer(HttpServletRequest request) {
-        return getPlayer(getAuthCookie(request));
-    }
-
-    public Player getOrCreatePlayer(HttpServletRequest request, HttpServletResponse response) {
-        String AuthCookie = getOrCreateAuthCookie(request, response);
-        Player player =  getPlayer(AuthCookie);
-        if (player == null) player = createPlayer(AuthCookie);
-        return player;
-    }
-
-    public Player getPlayerByLogin(String login) {
-        return players.stream().filter(player -> login.equals(player.getLogin())).findFirst().orElse(null);
-    }
-
     public boolean isLoginAvailable(Player player, String login) {
         Player playerWithLogin = getPlayerByLogin(login);
         return (playerWithLogin == null) || (playerWithLogin.equals(player));
     }
 
-    public ActionResponse setNickname(Player player, String nickname) {
+    private Player createPlayer(String AuthCookie) {
+        Player player = new Player(AuthCookie);
+        players.add(player);
+        playerRepository.save(player);
+        return player;
+    }
+
+    private Player createPlayer(HttpServletRequest request, HttpServletResponse response) {
+        String AuthCookie = getAuthCookie(request);
+        Player player = createPlayer(AuthCookie);
+        player.addAuthCookie(response);
+        return player;
+    }
+
+    public Player getOrCreatePlayer(HttpServletRequest request, HttpServletResponse response) {
+        Player player = getPlayerByAuthCookie(request);
+        if (player != null) return player;
+        return createPlayer(request, response);
+    }
+
+    public MessageResponse setPlayerNickname(Player player, String nickname) {
         if (nickname == null || nickname.isEmpty()) {
-            return new ActionResponse(false, "Nickname can't be empty");
+            return new MessageResponse(false, "Nickname can't be empty");
         } else if (nickname.length() > 30) {
-            return new ActionResponse(false, "Nickname too long");
+            return new MessageResponse(false, "Nickname too long");
         }
 
         player.setNickname(nickname);
         playerRepository.save(player);
-        return new ActionResponse(true, "Nickname has been set");
+        return new MessageResponse(true, "Nickname has been set");
     }
 
-    public ActionResponse setPlayerLoginPassword(Player player, String login, String password) {
-        if (login.isEmpty() || password.isEmpty()) return new ActionResponse(false,"Login and password can't be empty");
-        if (!isLoginAvailable(player, login)) return new ActionResponse(false, "Login is already taken");
+    public MessageResponse setPlayerLoginPassword(Player player, String login, String password) {
+        if (login.isEmpty() || password.isEmpty()) return new MessageResponse(false,"Login and password can't be empty");
+        if (!isLoginAvailable(player, login)) return new MessageResponse(false, "Login is already taken");
 
-        String passwordHash = passwordHasher.encode(password);
-        player.setPasswordHash(passwordHash);
+        player.setPasswordHash(PasswordHasher.encode(password));
         player.setLogin(login);
         playerRepository.save(player);
-        return new ActionResponse(true, "Login and password successfully set");
+        return new MessageResponse(true, "Login and password successfully set");
     }
 
-    public ActionResponse setPlayerHorseType(Player player, HorseType horseType) {
-        if (horseType == null) {
-            return new ActionResponse(false, "Invalid horse selected");
-        }
-
-        player.setHorseType(horseType);
-        return new ActionResponse(true, "Horse type selected");
-    }
-
-    public boolean doesPasswordMatch(Player player, String password) {
-        String storedHash = player.getPasswordHash();
-        return passwordHasher.matches(password, storedHash);
-    }
-
-    public LoginResponse login(String login, String password) {
+    public MessageResponse login(String login, String password, HttpServletResponse response) {
         if (login == null || login.isEmpty()) {
-            return new LoginResponse(false, "Login can't be empty");
+            return new MessageResponse(false, "Login can't be empty");
         } else if (password == null || password.isEmpty()) {
-            return new LoginResponse(false, "Password can't be empty");
+            return new MessageResponse(false, "Password can't be empty");
         }
 
         Player player = getPlayerByLogin(login);
-        if  (player == null) {
-            return new LoginResponse(false, "Player not found");
+        if (player == null) {
+            return new MessageResponse(false, "Player not found");
         }
 
-        if (!doesPasswordMatch(player, password)) {
-            return new LoginResponse(false, "Wrong password");
+        if (!player.doesPasswordMatch(password)) {
+            return new MessageResponse(false, "Wrong password");
         }
 
-        return new LoginResponse(true, "Successfully logged in", player.getAuthCookie());
+        player.addAuthCookie(response);
+        playerRepository.save(player);
+
+        return new MessageResponse(true, "Successfully logged in");
+    }
+
+    public void updatePlayer(Player toUpdate, Player updatedFields) {
+        // TODO update the fields
+    }
+
+    public void deletePlayer(Player player) {
+        players.remove(player);
+        playerRepository.delete(player);
     }
 }

@@ -1,6 +1,6 @@
 package de.thb.crazyhorseracing.repository;
 
-import de.thb.crazyhorseracing.entity.*;
+import de.thb.crazyhorseracing.entity.game.GameMap;
 import de.thb.crazyhorseracing.service.RandomService;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
