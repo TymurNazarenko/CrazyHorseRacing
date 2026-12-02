@@ -2,14 +2,15 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { VipBadgeComponent } from '../shared/vip-badge.component';
+import { DeletePlayerComponent } from './delete-player.component';
 import { Player } from './player.model';
 import { PlayerService } from './player.service';
 
-type SortKey = 'nickname' | 'login' | 'playedGames' | 'wins' | 'winRate' | 'vip';
+type SortKey = 'nickname' | 'login' | 'playedGames' | 'wins' | 'vip';
 
 @Component({
   selector: 'app-player-list',
-  imports: [FormsModule, RouterLink, VipBadgeComponent],
+  imports: [FormsModule, RouterLink, VipBadgeComponent, DeletePlayerComponent],
   template: `
     <div class="toolbar">
       <h1>Players <small>{{ filtered().length }} of {{ players().length }}</small></h1>
@@ -24,10 +25,10 @@ type SortKey = 'nickname' | 'login' | 'playedGames' | 'wins' | 'winRate' | 'vip'
 
     @if (error()) {
       <p class="error" role="alert">
-        Couldn't load players. Check that the Spring Boot server is running, then refresh.
+        API Error: Couldn't load players!
       </p>
     } @else if (loading()) {
-      <p class="muted">Loading players…</p>
+      <p class="muted">Loading players...</p>
     } @else {
       <div class="table-wrap">
         <table>
@@ -40,6 +41,7 @@ type SortKey = 'nickname' | 'login' | 'playedGames' | 'wins' | 'winRate' | 'vip'
                   </button>
                 </th>
               }
+              <th><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -49,8 +51,8 @@ type SortKey = 'nickname' | 'login' | 'playedGames' | 'wins' | 'winRate' | 'vip'
                 <td>{{ p.login ?? '—' }}</td>
                 <td class="num">{{ p.playedGames }}</td>
                 <td class="num">{{ p.wins }}</td>
-                <td class="num">{{ winRateLabel(p) }}</td>
                 <td><app-vip-badge [player]="p" /></td>
+                <td><app-delete-player [player]="p" (deleted)="onDeleted($event)" /></td>
               </tr>
             } @empty {
               <tr><td colspan="6" class="muted">No players match your search.</td></tr>
@@ -69,7 +71,6 @@ export class PlayerListComponent {
     { key: 'login', label: 'Login' },
     { key: 'playedGames', label: 'Games', num: true },
     { key: 'wins', label: 'Wins', num: true },
-    { key: 'winRate', label: 'Win rate', num: true },
     { key: 'vip', label: 'VIP status' },
   ];
 
@@ -120,6 +121,10 @@ export class PlayerListComponent {
     });
   }
 
+  onDeleted(deleted: Player): void {
+    this.players.update((list) => list.filter((p) => p.UUID !== deleted.UUID));
+  }
+
   sortBy(key: SortKey): void {
     if (this.sortKey() === key) {
       this.sortDir.update((d) => (d === 1 ? -1 : 1));
@@ -137,15 +142,10 @@ export class PlayerListComponent {
     return this.sortKey() === key ? (this.sortDir() === 1 ? 'ascending' : 'descending') : null;
   }
 
-  winRateLabel(p: Player): string {
-    return p.playedGames ? `${Math.round((p.wins / p.playedGames) * 100)}%` : '—';
-  }
-
   private sortValue(p: Player, key: SortKey): string | number {
     switch (key) {
       case 'nickname': return p.nickname.toLowerCase();
       case 'login': return (p.login ?? '').toLowerCase();
-      case 'winRate': return p.playedGames ? p.wins / p.playedGames : -1;
       case 'vip': return p.isPermanentVIP ? 2 : p.vip ? 1 : 0;
       default: return p[key];
     }

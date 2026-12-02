@@ -13,6 +13,19 @@ export class PlayerService {
   }
 
   get(UUID: string): Observable<Player> {
-    return this.http.get<Player>(`${this.baseUrl}/${encodeURIComponent(UUID)}`);
+    return this.http.get<Player>(this.url(UUID));
+  }
+
+  /** Sends the full player representation */
+  update(player: Player): Observable<Player | null> {
+    return this.http.put<Player | null>(this.url(player.UUID), player);
+  }
+
+  delete(UUID: string): Observable<void> {
+    return this.http.delete<void>(this.url(UUID));
+  }
+
+  private url(UUID: string): string {
+    return `${this.baseUrl}/${encodeURIComponent(UUID)}`;
   }
 }

@@ -57,7 +57,7 @@ public class PlayerManager {
         return AuthCookie.getValue();
     }
 
-    public boolean isLoginAvailable(Player player, String login) {
+    public boolean canSetLogin(Player player, String login) {
         Player playerWithLogin = getPlayerByLogin(login);
         return (playerWithLogin == null) || (playerWithLogin.equals(player));
     }
@@ -94,13 +94,44 @@ public class PlayerManager {
         return new MessageResponse(true, "Nickname has been set");
     }
 
-    public MessageResponse setPlayerLoginPassword(Player player, String login, String password) {
-        if (login.isEmpty() || password.isEmpty()) return new MessageResponse(false,"Login and password can't be empty");
-        if (!isLoginAvailable(player, login)) return new MessageResponse(false, "Login is already taken");
+    public MessageResponse setPlayerLogin(Player player, String login) {
+        if (login == null || login.isEmpty()) {
+            return new MessageResponse(false, "Login can't be empty");
+        }
 
-        player.setPasswordHash(PasswordHasher.encode(password));
+        if (!canSetLogin(player, login)) return new MessageResponse(false, "Login is already taken");
+
         player.setLogin(login);
         playerRepository.save(player);
+
+        return new MessageResponse(true, "Login has been set");
+    }
+
+    public MessageResponse setPlayerPassword(Player player, String password) {
+        if (password == null || password.isEmpty()) {
+            return new MessageResponse(false, "Password can't be empty");
+        }
+
+        player.setPasswordHash(PasswordHasher.encode(password));
+        playerRepository.save(player);
+        return new MessageResponse(true, "Password has been set");
+    }
+
+    public MessageResponse setPlayerLoginPassword(Player player, String login, String password) {
+        if (login == null || login.isEmpty()) {
+            return new MessageResponse(false, "Login can't be empty");
+        }
+
+        if (password == null || password.isEmpty()) {
+            return new MessageResponse(false, "Password can't be empty");
+        }
+
+        MessageResponse setLoginResponse = setPlayerLogin(player, login);
+        if (!setLoginResponse.success()) return setLoginResponse;
+
+        MessageResponse setPasswordResponse = setPlayerPassword(player, password);
+        if (!setPasswordResponse.success()) return setPasswordResponse;
+
         return new MessageResponse(true, "Login and password successfully set");
     }
 
@@ -126,10 +157,24 @@ public class PlayerManager {
         return new MessageResponse(true, "Successfully logged in");
     }
 
-    public void updatePlayer(Player toUpdate, Player updatedFields) {
-        // TODO update the fields
+    // Used by admins to change specific stuff about players
+    // Change the nickname/login in case they are offensive
+    // Change the wins/played games in case the player cheated somehow
+    // Change the permanent/temporary VIP status in case some glitch caused it to have the wrong value
+    public void updatePlayer(Player playerToUpdate, Player updatedFields) {
+        if (playerToUpdate == null || updatedFields == null) return;
+
+        setPlayerLogin(playerToUpdate, updatedFields.getLogin());
+        setPlayerNickname(playerToUpdate, updatedFields.getNickname());
+        playerToUpdate.setWins(updatedFields.getWins());
+        playerToUpdate.setPlayedGames(updatedFields.getPlayedGames());
+        playerToUpdate.setPermanentVIP(updatedFields.isPermanentVIP());
+        playerToUpdate.setTemporaryVIPEndingTime(updatedFields.getTemporaryVIPEndingTime());
+
+        playerRepository.save(playerToUpdate);
     }
 
+    // Used by admins to delete player accounts in case the player is extremely disruptive or offensive
     public void deletePlayer(Player player) {
         players.remove(player);
         playerRepository.delete(player);

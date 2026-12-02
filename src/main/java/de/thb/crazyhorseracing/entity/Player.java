@@ -101,7 +101,7 @@ public class Player {
     }
 
     public static void addAuthCookie(HttpServletResponse response, String token) {
-        Cookie cookie = new Cookie("AdminAuthCookie", token);
+        Cookie cookie = new Cookie("AuthCookie", token);
         cookie.setHttpOnly(true);
         cookie.setSecure(true);
         cookie.setPath("/");

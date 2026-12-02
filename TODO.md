@@ -5,7 +5,6 @@
   - Should grant the ability to make a private lobby, which can only be joined with the password
   - Should be visually displayed
 - Admins management
-  - Add ability to edit the fields of players in angular
   - The UI needs a bit more work, it should be easy to navigate the admin interface, you shouldn't have to touch the address bar after putting in /admin
   - Should be able to ip-ban a player
   - Should be able to create VIP QR-Codes

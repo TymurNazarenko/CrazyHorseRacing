@@ -45,11 +45,11 @@ public class PlayerManagementAPI {
         Admin admin = adminManager.getAdminByAdminAuthCookie(request);
         if (admin  == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 
-        Player toUpdate = playerManager.getPlayerByUUID(uuid);
-        if (toUpdate == null) return ResponseEntity.notFound().build();
+        Player playerToUpdate = playerManager.getPlayerByUUID(uuid);
+        if (playerToUpdate == null) return ResponseEntity.notFound().build();
 
-        playerManager.updatePlayer(toUpdate, updatedFields);
-        return ResponseEntity.ok(toUpdate);
+        playerManager.updatePlayer(playerToUpdate, updatedFields);
+        return ResponseEntity.ok(playerToUpdate);
     }
 
     @DeleteMapping("/api/admin/players/{uuid}")
